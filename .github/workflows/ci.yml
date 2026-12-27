@@ -5,6 +5,11 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+    # ready_for_review re-runs the checks, including the SonarCloud scan, when a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -14,7 +19,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         dotnet-version: 8.0.x
 
@@ -31,5 +36,55 @@ jobs:
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: coverage-report
-        path: coverage/**/coverage.cobertura.xml
+        path: coverage/**/coverage.*.xml
         retention-days: 30
+
+  sonar:
+    # CI analysis, so SonarCloud gets the coverage report (automatic analysis can't
+    # import one). The SonarScanner for .NET wraps the build: begin, build and
+    # test with coverage, end. Needs the SONAR_TOKEN secret and automatic
+    # analysis turned off.
+    name: sonarcloud
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0 # full history for blame and new-code detection
+        persist-credentials: false
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 8.0.x
+
+    - name: Setup Java (for the scanner)
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - name: Check for the SonarCloud token
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      run: |
+        if [ -z "$SONAR_TOKEN" ]; then
+          echo "::error::SONAR_TOKEN secret is not set; SonarCloud can't receive this analysis."
+          exit 1
+        fi
+
+    - name: Install the SonarScanner for .NET
+      run: dotnet tool install --global dotnet-sonarscanner --version 12.2.0
+
+    - name: Build, test and analyse
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      run: |
+        dotnet sonarscanner begin /k:"jvishnefske_GrpcApplication" /o:"jvishnefske" \
+          /d:sonar.host.url="https://sonarcloud.io" /d:sonar.token="$SONAR_TOKEN" \
+          /d:sonar.cs.opencover.reportsPaths="coverage/**/coverage.opencover.xml"
+        make coverage
+        dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"

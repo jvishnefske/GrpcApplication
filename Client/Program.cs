@@ -9,7 +9,7 @@ namespace Client // Corrected namespace
 {
     class Program
     {
-        static async Task Main(string[] args)
+        internal static async Task Main(string[] args)
         {
             Console.WriteLine("Contacts Client Application");
             Console.WriteLine("---------------------------");
@@ -27,12 +27,16 @@ namespace Client // Corrected namespace
             finally
             {
                 ApiClient.Shutdown();
-                Console.WriteLine("\nPress any key to exit.");
-                Console.ReadKey();
+                // With input from a pipe or file there is no key to wait for.
+                if (!Console.IsInputRedirected)
+                {
+                    Console.WriteLine("\nPress any key to exit.");
+                    Console.ReadKey();
+                }
             }
         }
 
-        static async Task RunClientOperations()
+        internal static async Task RunClientOperations()
         {
             while (true)
             {
