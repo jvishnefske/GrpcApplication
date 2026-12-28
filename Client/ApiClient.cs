@@ -16,9 +16,23 @@ namespace Client // Corrected namespace
         private static ContactsService.ContactsServiceClient? _contactsClient;
         private static LookupsService.LookupsServiceClient? _lookupsClient;
 
-        public static ContactsService.ContactsServiceClient ContactsClient => EnsureConnected().Contacts;
+        public static ContactsService.ContactsServiceClient ContactsClient
+        {
+            get
+            {
+                EnsureConnected();
+                return _contactsClient!;
+            }
+        }
 
-        public static LookupsService.LookupsServiceClient LookupsClient => EnsureConnected().Lookups;
+        public static LookupsService.LookupsServiceClient LookupsClient
+        {
+            get
+            {
+                EnsureConnected();
+                return _lookupsClient!;
+            }
+        }
 
         /// <summary>Uses channel for every later call, in place of any earlier one.</summary>
         public static void Connect(GrpcChannel channel)
@@ -38,13 +52,12 @@ namespace Client // Corrected namespace
             _lookupsClient = null;
         }
 
-        private static (ContactsService.ContactsServiceClient Contacts, LookupsService.LookupsServiceClient Lookups) EnsureConnected()
+        private static void EnsureConnected()
         {
             if (_contactsClient == null || _lookupsClient == null)
             {
                 Connect(GrpcChannel.ForAddress(ConfiguredAddress()));
             }
-            return (_contactsClient!, _lookupsClient!);
         }
 
         private static string ConfiguredAddress()

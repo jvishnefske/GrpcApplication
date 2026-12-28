@@ -81,6 +81,20 @@ namespace Client.Tests
         private const string Exit = "5";
 
         [Fact]
+        public void ReconnectingReplacesBothClients()
+        {
+            ConnectToApi();
+            var contacts = ApiClient.ContactsClient;
+            var lookups = ApiClient.LookupsClient;
+            Assert.Same(contacts, ApiClient.ContactsClient);
+            Assert.Same(lookups, ApiClient.LookupsClient);
+
+            ConnectToApi();
+            Assert.NotSame(contacts, ApiClient.ContactsClient);
+            Assert.NotSame(lookups, ApiClient.LookupsClient);
+        }
+
+        [Fact]
         public async Task ListingAnEmptyBookSaysSo()
         {
             ConnectToApi();
