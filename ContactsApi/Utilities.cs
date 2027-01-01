@@ -240,7 +240,8 @@ namespace ContactsApi
 
         public virtual async Task InsertContactAsync(String firstName, String lastName, Int32 prefix, Int32 suffix, String? address, String? city, String? state, String? zip)
         {
-            _logger.LogInformation("Inserting new contact: {FirstName} {LastName}", firstName, lastName);
+            // Contact names are user input: keep them out of the log (log forging, personal data).
+            _logger.LogInformation("Inserting new contact.");
             using (SqliteConnection conn = getConnection())
             {
                 await conn.OpenAsync();

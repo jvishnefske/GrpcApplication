@@ -162,6 +162,31 @@ namespace ContactsApi.Tests
         }
 
         [Fact]
+        public async Task InsertContactAsync_DoesNotLogContactNames()
+        {
+            // Arrange: a name carrying a forged log line must never reach the log
+            var loggerMock = new Mock<ILogger<Utilities>>();
+            var utilities = new Utilities(_configuration, loggerMock.Object);
+
+            // Act
+            await utilities.InsertContactAsync("Eve\nINFO forged entry", "Mallory", 1, 1, null, null, null, null);
+
+            // Assert
+            loggerMock.Verify(l => l.Log(
+                LogLevel.Information,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, _) => v.ToString() == "Inserting new contact."),
+                null,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+            loggerMock.Verify(l => l.Log(
+                It.IsAny<LogLevel>(),
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains("Mallory") || v.ToString()!.Contains("forged")),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Never);
+        }
+
+        [Fact]
         public async Task UpdateContactAsync_UpdatesExistingContact()
         {
             // Arrange: Get a contact to update
