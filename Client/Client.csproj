@@ -64,4 +64,9 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Client.Tests drives Program's menu loop (internal) with scripted input. -->
+    <InternalsVisibleTo Include="Client.Tests" />
+  </ItemGroup>
+
 </Project>

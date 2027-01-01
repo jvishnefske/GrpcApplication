@@ -20,6 +20,7 @@ dotnet run --project Client
 - **ContactsApi**: ASP.NET Core gRPC service with SQLite backend
 - **Client**: Console application consuming the gRPC API
 - **ContactsApi.Tests**: Unit and integration tests using xUnit
+- **Client.Tests**: The console client's menu driven with scripted input against the API running in-process
 
 ## Features
 
@@ -40,6 +41,6 @@ dotnet run --project Client
 ```bash
 make build      # Build all projects
 make test       # Run tests
-make coverage   # Run tests with coverage
+make coverage   # Run tests with coverage (Cobertura and OpenCover, in coverage/)
 make clean      # Clean build artifacts
 ```

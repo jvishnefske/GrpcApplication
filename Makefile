@@ -1,7 +1,6 @@
 .PHONY: build test coverage clean restore
 
 SOLUTION = WcfApplication.sln
-TEST_PROJECT = ContactsApi.Tests/ContactsApi.Tests.csproj
 COVERAGE_DIR = coverage
 
 # Build all projects
@@ -16,12 +15,14 @@ restore:
 test: build
 	dotnet test $(SOLUTION) --configuration Release --no-build --verbosity normal
 
-# Run tests with coverage
+# Run every test project with coverage: Cobertura for the report artifact,
+# OpenCover for SonarCloud (sonar.cs.opencover.reportsPaths), one pair of
+# files per test project under $(COVERAGE_DIR).
 coverage: build
-	dotnet test $(TEST_PROJECT) --configuration Release --no-build \
+	dotnet test $(SOLUTION) --configuration Release --no-build \
 		--collect:"XPlat Code Coverage" \
 		--results-directory $(COVERAGE_DIR) \
-		-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+		-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
 
 # Clean build artifacts
 clean:
