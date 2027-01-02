@@ -1,3 +1,4 @@
+using System;
 using Xunit;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Grpc.Net.Client;
@@ -20,6 +21,9 @@ namespace ContactsApi.Tests
         private readonly ContactsService.ContactsServiceClient _contactsClient;
         private readonly LookupsService.LookupsServiceClient _lookupsClient;
 
+        // One named in-memory database for this class, kept apart from the other test classes.
+        private static readonly string DatabaseName = $"integration-{Guid.NewGuid():N}";
+
         public IntegrationTests(WebApplicationFactory<Program> factory)
         {
             // Configure the WebApplicationFactory to use an in-memory SQLite database for tests.
@@ -32,7 +36,7 @@ namespace ContactsApi.Tests
                     // This ensures that the test environment uses a clean, in-memory database.
                     config.AddInMemoryCollection(new Dictionary<string, string?>
                     {
-                        {"ConnectionStrings:DefaultConnection", "DataSource=file::memory:?cache=shared"}
+                        {"ConnectionStrings:DefaultConnection", $"DataSource=file:{DatabaseName}?mode=memory&cache=shared"}
                     });
                 });
             });

@@ -21,8 +21,9 @@ namespace ContactsApi.Tests
 
         public UtilitiesTests()
         {
-            // Use an in-memory SQLite database for testing with shared cache
-            _connection = new SqliteConnection("DataSource=file::memory:?cache=shared");
+            // A named in-memory SQLite database per test instance: xUnit runs test classes in
+            // parallel, so a database shared with other classes would race their seeding.
+            _connection = new SqliteConnection($"DataSource=file:utilities-{Guid.NewGuid():N}?mode=memory&cache=shared");
             
             // Create a real IConfiguration instance with an in-memory connection string
             // Fix CS8620 warning by making values nullable
