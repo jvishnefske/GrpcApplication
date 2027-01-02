@@ -21,8 +21,9 @@ namespace ContactsApi.Tests
 
         public UtilitiesTests()
         {
-            // Use an in-memory SQLite database for testing with shared cache
-            _connection = new SqliteConnection("DataSource=file::memory:?cache=shared");
+            // A named in-memory SQLite database per test instance: xUnit runs test classes in
+            // parallel, so a database shared with other classes would race their seeding.
+            _connection = new SqliteConnection($"DataSource=file:utilities-{Guid.NewGuid():N}?mode=memory&cache=shared");
             
             // Create a real IConfiguration instance with an in-memory connection string
             // Fix CS8620 warning by making values nullable
@@ -159,6 +160,31 @@ namespace ContactsApi.Tests
             var contacts = await _utilities.GetAllContactsAsync();
             Assert.Equal(initialCount + 1, contacts.Count);
             Assert.Contains(contacts, c => c.FirstName == newFirstName && c.LastName == newLastName);
+        }
+
+        [Fact]
+        public async Task InsertContactAsync_DoesNotLogContactNames()
+        {
+            // Arrange: a name carrying a forged log line must never reach the log
+            var loggerMock = new Mock<ILogger<Utilities>>();
+            var utilities = new Utilities(_configuration, loggerMock.Object);
+
+            // Act
+            await utilities.InsertContactAsync("Eve\nINFO forged entry", "Mallory", 1, 1, null, null, null, null);
+
+            // Assert
+            loggerMock.Verify(l => l.Log(
+                LogLevel.Information,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, _) => v.ToString() == "Inserting new contact."),
+                null,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+            loggerMock.Verify(l => l.Log(
+                It.IsAny<LogLevel>(),
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains("Mallory") || v.ToString()!.Contains("forged")),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Never);
         }
 
         [Fact]
